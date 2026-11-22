@@ -87,6 +87,7 @@ The spec, architecture, build, release and testing details for StepTwelve. For w
 - Before exporting, show a plain warning: *"This file contains your outreach notes. Once it leaves the app it is not protected by StepTwelve. Store it somewhere safe."*
 - Optional password protection (off by default): every entry is AES-256 encrypted with zip4j (offline-only, no manifest entries). Import detects encrypted exports and asks for the password; a wrong password is reported, never silently ignored. 7-Zip and most archive tools can open these files too.
 - Build the ZIP with `java.util.zip` (no extra dependency needed for the default path).
+- Every file and field is documented in [docs/export-format.md](docs/export-format.md).
 
 ---
 
@@ -186,6 +187,14 @@ Settings (daily goal, reminder time, post-call prompt, lock and lock delay, FLAG
 - `reminders/`: `ReminderScheduler` (AlarmManager), `ReminderReceiver` (posts notifications with a generic public version), `RescheduleReceiver`.
 - `ui/`: Compose screens plus an activity-scoped `MainViewModel` that owns the note editor, the post-call prompt and dialing.
 - Launcher: `MainActivity` has no launcher filter; two activity-aliases (`LauncherDefault`, `LauncherDiscreet`) are swapped when the app goes to the background (swapping while open would close the task).
+
+## Porting and reuse
+StepTwelve is Android-only, and there's no plan for other platforms. If you want to port it or reuse parts of it, start with these:
+
+- **The export format** ([docs/export-format.md](docs/export-format.md)). A port that reads and writes it can import Android backups, so users can move between apps.
+- **`domain/` and `backup/ExportCodec.kt` are plain Kotlin, with no Android imports.** They hold the tag matching, the per-contact outreach model, sorting, goal counting, the "3d ago" labels and the ZIP format. Keep it that way: Android APIs belong in `data/`, `reminders/` and `ui/`. (The data classes in `data/` that `domain/` uses carry Room annotations, but no Android logic.)
+- **The tests are the reference behavior.** `TagMatcherTest` pins the tag-matching rule ("AA" matches "John AA" but not "Aaron"; `12step` matches "12-step"). `OutreachTest`, `SinceLabelTest` and `ExportCodecTest` cover sorting, labels and the export round-trip.
+- **The parts each platform rewrites:** reading contacts and the call log, dialing, alarms and notifications, the app lock, screen privacy, the launcher icon swap, and the UI. Not every platform allows reading the call log (iOS doesn't), so a port may have to rely more on manual entries.
 
 ## Testing
 - Unit tests: tag matcher, phone number normalization and matching, goal counting, ZIP export → import round-trip (data identical after restore), schema-version handling.
