@@ -7,6 +7,7 @@ import app.steptwelve.data.ContactsRepository
 import app.steptwelve.data.NoteRepository
 import app.steptwelve.data.OutreachRepository
 import app.steptwelve.data.PhoneNumberKeys
+import app.steptwelve.data.ScheduleRepository
 import app.steptwelve.data.SettingsRepository
 import app.steptwelve.data.TagRepository
 import app.steptwelve.reminders.ReminderScheduler
@@ -22,6 +23,7 @@ class AppContainer(context: Context) {
     val tagRepository = TagRepository(database.tagDao())
     val reminderScheduler = ReminderScheduler(context)
     val noteRepository = NoteRepository(database.noteDao(), reminderScheduler)
+    val scheduleRepository = ScheduleRepository(database.scheduledCallDao(), reminderScheduler)
     private val phoneNumberKeys = PhoneNumberKeys(context)
     val callLogRepository = CallLogRepository(context.contentResolver, phoneNumberKeys)
     val outreachRepository = OutreachRepository(
@@ -30,6 +32,7 @@ class AppContainer(context: Context) {
         contactsRepository = ContactsRepository(context.contentResolver, phoneNumberKeys),
         callLogRepository = callLogRepository,
         noteDao = database.noteDao(),
+        scheduledCallDao = database.scheduledCallDao(),
         settingsRepository = settingsRepository,
     )
     val postCallTracker = PostCallTracker()

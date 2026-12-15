@@ -3,6 +3,7 @@ package app.steptwelve.backup
 import app.steptwelve.data.CallNote
 import app.steptwelve.data.EntryType
 import app.steptwelve.data.Outcome
+import app.steptwelve.data.ScheduledCall
 import app.steptwelve.data.Settings
 import app.steptwelve.data.SortOrder
 import app.steptwelve.data.Tag
@@ -28,6 +29,7 @@ class ExportCodecTest {
         notes = notes,
         tags = listOf(Tag(1, "aa", true), Tag(2, "sponsor", false)),
         settings = Settings(dailyGoal = 5, sortOrder = SortOrder.NAME, appLock = true),
+        scheduledCalls = listOf(ScheduledCall(3, "k1", "Ann, \"the\" AA", "+15550001", 1_700_200_000_000, "step 4", 5, 6)),
     )
 
     private fun roundTrip(b: ExportBundle): ExportBundle {
@@ -47,7 +49,10 @@ class ExportCodecTest {
         ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { zip ->
             while (true) names += (zip.nextEntry ?: break).name
         }
-        assertEquals(listOf("manifest.json", "notes.json", "notes.csv", "tags.json", "settings.json"), names)
+        assertEquals(
+            listOf("manifest.json", "notes.json", "notes.csv", "tags.json", "settings.json", "scheduled_calls.json"),
+            names,
+        )
     }
 
     @Test fun `csv escapes quotes commas newlines and formulas`() {
@@ -81,6 +86,8 @@ class ExportCodecTest {
         val read = ExportCodec.read(ByteArrayInputStream(out.toByteArray()))
         assertEquals(emptyList<CallNote>(), read.notes)
         assertEquals(Settings(), read.settings)
+        // Exports from before scheduled calls existed have none.
+        assertEquals(emptyList<ScheduledCall>(), read.scheduledCalls)
     }
 
     @Test fun `password-protected export round-trips and needs the password`() {

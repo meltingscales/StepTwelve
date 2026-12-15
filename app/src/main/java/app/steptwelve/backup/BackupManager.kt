@@ -24,6 +24,7 @@ class BackupManager(private val context: Context, private val container: AppCont
             notes = container.database.noteDao().getAll(),
             tags = container.tagRepository.getAll(),
             settings = container.settingsRepository.current(),
+            scheduledCalls = container.database.scheduledCallDao().getAll(),
         )
         val out = context.contentResolver.openOutputStream(uri, "wt") ?: error("Couldn't open the file for writing.")
         out.use { ExportCodec.write(bundle, it, password) }
@@ -38,9 +39,12 @@ class BackupManager(private val context: Context, private val container: AppCont
     /** Returns how many notes and entries were added. */
     suspend fun import(bundle: ExportBundle, replace: Boolean): Int = withContext(Dispatchers.IO) {
         val noteDao = container.database.noteDao()
+        val scheduledDao = container.database.scheduledCallDao()
         val incoming = bundle.notes.map { it.copy(id = 0) }
+        val incomingScheduled = bundle.scheduledCalls.map { it.copy(id = 0) }
         if (replace) {
             noteDao.replaceAll(incoming)
+            scheduledDao.replaceAll(incomingScheduled)
             container.tagRepository.replaceAll(bundle.tags.map { it.copy(id = 0) })
             container.settingsRepository.update { bundle.settings }
             RescheduleReceiver.rescheduleAll(container)
@@ -49,6 +53,8 @@ class BackupManager(private val context: Context, private val container: AppCont
             val existing = noteDao.getAll().map { it.identity() }.toSet()
             val added = incoming.filter { it.identity() !in existing }
             noteDao.insertAll(added)
+            val existingScheduled = scheduledDao.getAll().map { it.identity() }.toSet()
+            scheduledDao.insertAll(incomingScheduled.filter { it.identity() !in existingScheduled })
             container.tagRepository.mergeAll(bundle.tags.map { it.copy(id = 0) })
             RescheduleReceiver.rescheduleAll(container)
             added.size

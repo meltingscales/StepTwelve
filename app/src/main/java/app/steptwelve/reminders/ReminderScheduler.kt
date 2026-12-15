@@ -21,7 +21,7 @@ class ReminderScheduler(private val context: Context) {
 
     fun ensureChannel() {
         val channel = NotificationChannel(CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Daily outreach and follow-up reminders"
+            description = "Daily outreach, follow-up and scheduled call reminders"
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -43,9 +43,22 @@ class ReminderScheduler(private val context: Context) {
         }
     }
 
-    private fun pendingIntent(action: String, requestCode: Int, noteId: Long?): PendingIntent {
+    /**
+     * Schedules (or cancels, when [at] is null or past) the reminder for a scheduled call. It fires
+     * in the ten minutes before the call, never after.
+     */
+    fun syncScheduledCall(id: Long, at: Long?) {
+        val pi = pendingIntent(ACTION_SCHEDULED_CALL, id.toInt(), id)
+        alarms.cancel(pi)
+        if (at != null && at > System.currentTimeMillis()) {
+            alarms.setWindow(AlarmManager.RTC_WAKEUP, at - WINDOW_MS, WINDOW_MS, pi)
+        }
+    }
+
+    /** Different actions never collide, so request codes only need to be unique per action. */
+    private fun pendingIntent(action: String, requestCode: Int, id: Long?): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java).setAction(action)
-        if (noteId != null) intent.putExtra(EXTRA_NOTE_ID, noteId)
+        if (id != null) intent.putExtra(EXTRA_ID, id)
         return PendingIntent.getBroadcast(
             context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -55,7 +68,9 @@ class ReminderScheduler(private val context: Context) {
         const val CHANNEL_ID = "reminders"
         const val ACTION_DAILY = "app.steptwelve.action.DAILY_REMINDER"
         const val ACTION_FOLLOW_UP = "app.steptwelve.action.FOLLOW_UP_REMINDER"
-        const val EXTRA_NOTE_ID = "note_id"
+        const val ACTION_SCHEDULED_CALL = "app.steptwelve.action.SCHEDULED_CALL_REMINDER"
+        /** The note ID for a follow-up, or the scheduled call's ID. */
+        const val EXTRA_ID = "note_id"
         private const val REQUEST_DAILY = 1
         private const val WINDOW_MS = 10 * 60 * 1000L
 

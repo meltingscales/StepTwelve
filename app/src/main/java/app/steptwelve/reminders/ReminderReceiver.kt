@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import app.steptwelve.MainActivity
 import app.steptwelve.R
 import app.steptwelve.StepTwelveApp
+import app.steptwelve.ui.common.Format
 import kotlinx.coroutines.launch
 
 /**
@@ -35,10 +36,22 @@ class ReminderReceiver : BroadcastReceiver() {
                         container.reminderScheduler.syncDaily(settings.reminderEnabled, settings.reminderMinuteOfDay)
                     }
                     ReminderScheduler.ACTION_FOLLOW_UP -> {
-                        val noteId = intent.getLongExtra(ReminderScheduler.EXTRA_NOTE_ID, -1)
+                        val noteId = intent.getLongExtra(ReminderScheduler.EXTRA_ID, -1)
                         val note = container.database.noteDao().get(noteId)
                         if (note != null) {
-                            notify(context, (FOLLOW_UP_BASE + noteId).toInt(), appName, "Follow up with ${note.contactName}")
+                            notify(
+                                context, (FOLLOW_UP_BASE + noteId).toInt(), appName,
+                                "Follow up with ${note.contactName}", note.contactLookupKey,
+                            )
+                        }
+                    }
+                    ReminderScheduler.ACTION_SCHEDULED_CALL -> {
+                        val id = intent.getLongExtra(ReminderScheduler.EXTRA_ID, -1)
+                        val call = container.database.scheduledCallDao().get(id)
+                        if (call != null) {
+                            val text = "Call ${call.contactName} at ${Format.time(call.scheduledAt)}" +
+                                call.note.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                            notify(context, SCHEDULED_TAG, id.toInt(), appName, text, call.contactLookupKey)
                         }
                     }
                 }
@@ -48,13 +61,20 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun notify(context: Context, id: Int, appName: String, privateText: String) {
+    private fun notify(context: Context, id: Int, appName: String, privateText: String, lookupKey: String? = null) =
+        notify(context, null, id, appName, privateText, lookupKey)
+
+    /** Tapping opens the app, at [lookupKey]'s contact page when given. */
+    private fun notify(context: Context, tag: String?, id: Int, appName: String, privateText: String, lookupKey: String?) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED && android.os.Build.VERSION.SDK_INT >= 33
         ) return
+        val launch = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (lookupKey != null) launch.putExtra(MainActivity.EXTRA_OPEN_CONTACT, lookupKey)
+        // One PendingIntent per notification, so each opens its own contact.
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
+            context, 31 * tag.hashCode() + id, launch,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val title = "$appName reminder"
         val publicVersion = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL_ID)
@@ -71,11 +91,12 @@ class ReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
-        context.getSystemService(NotificationManager::class.java).notify(id, notification)
+        context.getSystemService(NotificationManager::class.java).notify(tag, id, notification)
     }
 
     private companion object {
         const val DAILY_NOTIFICATION_ID = 1
         const val FOLLOW_UP_BASE = 1_000L
+        const val SCHEDULED_TAG = "scheduled"
     }
 }

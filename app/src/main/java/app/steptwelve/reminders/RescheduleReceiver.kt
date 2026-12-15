@@ -35,6 +35,9 @@ class RescheduleReceiver : BroadcastReceiver() {
             container.database.noteDao().pendingFollowUps(System.currentTimeMillis()).forEach {
                 container.reminderScheduler.syncFollowUp(it.id, it.followUpAt)
             }
+            container.database.scheduledCallDao().upcoming(System.currentTimeMillis()).forEach {
+                container.reminderScheduler.syncScheduledCall(it.id, it.scheduledAt)
+            }
         }
     }
 }

@@ -2,7 +2,8 @@ package app.steptwelve.ui.contact
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -31,12 +33,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.steptwelve.domain.OutreachEvent
+import app.steptwelve.domain.Schedule
 import app.steptwelve.domain.SinceLabel
 import app.steptwelve.ui.MainViewModel
 import app.steptwelve.ui.common.EventRow
+import app.steptwelve.ui.common.AgendaRow
 import app.steptwelve.ui.common.NoteTarget
+import app.steptwelve.ui.common.ScheduleTarget
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ContactDetailScreen(
     lookupKey: String,
@@ -73,7 +78,7 @@ fun ContactDetailScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         val hasNumber = contact.contact.primaryNumber != null
                         Button(onClick = { viewModel.dial(context, contact) }, enabled = hasNumber) {
                             Icon(Icons.Filled.Call, contentDescription = null)
@@ -87,8 +92,24 @@ fun ContactDetailScreen(
                             Icon(Icons.Filled.Add, contentDescription = null)
                             Text("  Entry")
                         }
+                        FilledTonalButton(onClick = { viewModel.openSchedule(ScheduleTarget(contact)) }) {
+                            Icon(Icons.Filled.Schedule, contentDescription = null)
+                            Text("  Schedule")
+                        }
                     }
                 }
+                HorizontalDivider()
+            }
+            val agenda = Schedule.agenda(listOf(contact), System.currentTimeMillis())
+            items(agenda, key = { "scheduled-${it.call.id}" }) { item ->
+                AgendaRow(
+                    item = item,
+                    showName = false,
+                    onClick = { viewModel.openSchedule(ScheduleTarget(contact, existing = item.call)) },
+                    onCall = { viewModel.dial(context, contact) },
+                    onReschedule = { viewModel.openSchedule(ScheduleTarget(contact, existing = item.call)) },
+                    onDismiss = { viewModel.deleteSchedule(item.call) },
+                )
                 HorizontalDivider()
             }
             if (contact.events.isEmpty()) {
@@ -104,6 +125,7 @@ fun ContactDetailScreen(
             items(contact.events, key = { it.key() }) { event ->
                 EventRow(
                     event = event,
+                    planned = contact.isPlanned(event),
                     onClick = {
                         viewModel.openNote(
                             when (event) {

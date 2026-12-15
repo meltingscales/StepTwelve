@@ -62,6 +62,17 @@ The spec, architecture, build, release and testing details for StepTwelve. For w
 - Optional daily reminder notification at a time you choose ("Time for outreach calls?").
 - Optional per-contact follow-up: from a note, "Remind me to call again in N days."
 - The notification text is generic by default ("StepTwelve reminder") so it doesn't reveal anything on the lock screen.
+- Tapping a follow-up or scheduled-call notification opens that contact.
+
+### 8a. Scheduled calls
+- A sponsor's advice, built in: plan calls for a set time instead of cold calling.
+- **Schedule** on a contact's page opens a sheet with quick picks (tomorrow, in 3 days, next week), a date and time, and an optional "what about?" note.
+- **Text them to check this time works** opens the texting app with a prefilled message ("Hi! Are you free for a quick call tomorrow at 7:00 PM?").
+- **Also add to my calendar app** (off by default) opens the calendar app's new-event screen with `ACTION_INSERT`, so no calendar permission is needed. The title is "Call <name>" with tags stripped from the name (`TagMatcher.stripTags`) and no notes, because calendars usually sync to the cloud. The user can change it there before saving.
+- A reminder notification fires in the ten minutes before the call (same generic lock-screen text as other reminders).
+- No done flag: a scheduled call counts as **kept** when any reach-out to the contact (outgoing call, connected or not, or a manual entry) falls between 2 hours before and 24 hours after its time, however the call was made. Until 1 hour after its time it is **upcoming**; after that, **missed**.
+- Home shows a *Scheduled calls* card above the list with upcoming calls (each with a Call button) and missed ones from the last 7 days (*Reschedule* or *Dismiss*, no guilt wording). Contacts with an upcoming call get a clock icon. Reach-outs that kept a scheduled call are labeled *Planned* in the contact history and timelog.
+- The post-call prompt offers **Schedule the next one**, which opens the schedule sheet at the same time next week.
 
 ### 9. Privacy and discretion
 - **No `INTERNET` permission** in the manifest. Treat this as a hard rule and fail CI if it's ever added.
@@ -81,6 +92,7 @@ The spec, architecture, build, release and testing details for StepTwelve. For w
   notes.csv       # same data, human-readable, opens in any spreadsheet app
   tags.json       # tag list
   settings.json   # goal, reminder time, privacy toggles
+  scheduled_calls.json  # scheduled calls
   ```
 - Contacts and the call log themselves are **not** exported, only the app's own data plus the minimum needed to re-link notes (normalized number, timestamp, contact display name at time of note).
 - **Import** from the same ZIP format (via `ACTION_OPEN_DOCUMENT`) to restore or move to a new phone. Validate the schema version, show a preview ("42 notes, 4 tags"), and offer *merge* or *replace*.
@@ -156,16 +168,28 @@ The spec, architecture, build, release and testing details for StepTwelve. For w
     val createdAt: Long,
     val updatedAt: Long
 )
+
+@Entity data class ScheduledCall(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val contactLookupKey: String,
+    val contactName: String,      // display name when scheduled
+    val normalizedNumber: String,
+    val scheduledAt: Long,        // planned call time (epoch ms)
+    val note: String = "",
+    val createdAt: Long = 0,
+    val updatedAt: Long = 0
+)
 ```
-Settings (daily goal, reminder time, post-call prompt, lock and lock delay, FLAG_SECURE, discreet icon, sort order) go in Preferences DataStore in app-private storage. Database migrations: v1 to v2 adds the `sponsee`/`sponsor` default tags; v2 to v3 (auto-migration) adds `CallNote`. Schemas are exported to `app/schemas/`.
+Settings (daily goal, reminder time, post-call prompt, lock and lock delay, FLAG_SECURE, discreet icon, sort order) go in Preferences DataStore in app-private storage. Database migrations: v1 to v2 adds the `sponsee`/`sponsor` default tags; v2 to v3 (auto-migration) adds `CallNote`; v3 to v4 (auto-migration) adds `ScheduledCall`. Schemas are exported to `app/schemas/`.
 
 ## Screens
 1. **Onboarding:** six steps on first launch: welcome, privacy promise, contacts permission, tag setup, call log permission (optional), done. Skipped for installs that already have contacts access.
-2. **Home / Contacts:** goal header with a 7-day strip and weekly summary, sort menu, search, tag filter chips, sorted list with last-contact label, called-today check and last-call icon.
-3. **Contact detail:** call history with inline notes and quick actions.
-4. **Note editor:** bottom sheet with outcome chips, note text, and an optional follow-up reminder.
-5. **Timelog:** chronological feed grouped by day, filtered by date range (7/30/90 days, all), outcome, tag and contact name.
-6. **Settings:** tags, goal, reminders, app lock, screen privacy, discreet launcher, export/import, about/licenses.
+2. **Home / Contacts:** goal header with a 7-day strip and weekly summary, scheduled calls card, sort menu, search, tag filter chips, sorted list with last-contact label, called-today check and last-call icon.
+3. **Contact detail:** quick actions (Call, Text, Entry, Schedule), upcoming and missed scheduled calls, and call history with inline notes.
+4. **Note editor:** bottom sheet with outcome chips, note text, an optional follow-up reminder, and (after a call) "Schedule the next one".
+5. **Schedule sheet:** quick day picks, date and time, note, "Text them", and the optional calendar checkbox.
+6. **Timelog:** chronological feed grouped by day, filtered by date range (7/30/90 days, all), outcome, tag and contact name.
+7. **Settings:** tags, goal, reminders, app lock, screen privacy, discreet launcher, export/import, about/licenses.
 
 ---
 

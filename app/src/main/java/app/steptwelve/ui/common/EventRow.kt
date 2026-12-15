@@ -18,6 +18,8 @@ fun EventRow(
     onClick: () -> Unit,
     title: String? = null,
     showDay: Boolean = true,
+    /** This reach-out kept a scheduled call. */
+    planned: Boolean = false,
 ) {
     val note = event.note
     val description = when (event) {
@@ -33,6 +35,7 @@ fun EventRow(
             Column {
                 if (title != null) Text(Format.eventSummary(event))
                 val details = listOfNotNull(
+                    "Planned".takeIf { planned },
                     note?.outcome?.let(Format::outcome),
                     note?.followUpAt?.takeIf { it > System.currentTimeMillis() }?.let { "Follow up ${Format.dayOf(it)}" },
                 )

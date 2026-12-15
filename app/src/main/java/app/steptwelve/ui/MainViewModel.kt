@@ -1,10 +1,13 @@
 package app.steptwelve.ui
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.CalendarContract
+import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -14,9 +17,14 @@ import app.steptwelve.PendingCall
 import app.steptwelve.data.CallNote
 import app.steptwelve.data.CallRecord
 import app.steptwelve.data.OutreachSnapshot
+import app.steptwelve.data.ScheduledCall
+import app.steptwelve.data.TagRepository
 import app.steptwelve.data.Settings
 import app.steptwelve.domain.OutreachContact
+import app.steptwelve.domain.TagMatcher
+import app.steptwelve.ui.common.Format
 import app.steptwelve.ui.common.NoteTarget
+import app.steptwelve.ui.common.ScheduleTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -40,6 +48,13 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _noteTarget = MutableStateFlow<NoteTarget?>(null)
     val noteTarget: StateFlow<NoteTarget?> = _noteTarget
+
+    private val _scheduleTarget = MutableStateFlow<ScheduleTarget?>(null)
+    val scheduleTarget: StateFlow<ScheduleTarget?> = _scheduleTarget
+
+    /** A contact to open, from a tapped reminder notification. */
+    private val _openContact = MutableStateFlow<String?>(null)
+    val openContact: StateFlow<String?> = _openContact
 
     private var postCallPoll: Job? = null
 
@@ -123,14 +138,72 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         _noteTarget.value = null
     }
 
-    fun saveNote(note: CallNote) {
+    fun saveNote(note: CallNote, scheduleNext: Boolean = false) {
+        val target = _noteTarget.value
         _noteTarget.value = null
         viewModelScope.launch { container.noteRepository.save(note) }
+        if (scheduleNext && target != null) {
+            // Suggest the same time next week; the sheet lets the user change it.
+            _scheduleTarget.value = ScheduleTarget(target.contact, suggestedAt = note.timestamp + 7 * 24 * 60 * 60_000L)
+        }
     }
 
     fun deleteNote(note: CallNote) {
         _noteTarget.value = null
         viewModelScope.launch { container.noteRepository.delete(note) }
+    }
+
+    fun openSchedule(target: ScheduleTarget) {
+        _scheduleTarget.value = target
+    }
+
+    fun dismissSchedule() {
+        _scheduleTarget.value = null
+    }
+
+    fun saveSchedule(context: Context, call: ScheduledCall, addToCalendar: Boolean) {
+        val contact = _scheduleTarget.value?.contact
+        _scheduleTarget.value = null
+        viewModelScope.launch { container.scheduleRepository.save(call) }
+        if (addToCalendar && contact != null) addToCalendar(context, contact, call.scheduledAt)
+    }
+
+    fun deleteSchedule(call: ScheduledCall) {
+        _scheduleTarget.value = null
+        viewModelScope.launch { container.scheduleRepository.delete(call) }
+    }
+
+    fun requestOpenContact(lookupKey: String?) {
+        _openContact.value = lookupKey
+    }
+
+    fun contactOpened() {
+        _openContact.value = null
+    }
+
+    /** Opens the calendar app's new-event screen. Needs no calendar permission; the user saves it there. */
+    private fun addToCalendar(context: Context, contact: OutreachContact, at: Long) {
+        val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+            .putExtra(CalendarContract.Events.TITLE, calendarTitle(contact))
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, at)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, at + 30 * 60_000L)
+        startOrToast(context, intent, "No calendar app found.")
+    }
+
+    /** Opens a text to the contact asking whether the planned time works. */
+    fun textToSchedule(context: Context, contact: OutreachContact, at: Long) {
+        val number = contact.contact.primaryNumber ?: return
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))
+            .putExtra("sms_body", "Hi! Are you free for a quick call ${Format.whenPhrase(at)}?")
+        startOrToast(context, intent, "No texting app found.")
+    }
+
+    private fun startOrToast(context: Context, intent: Intent, failure: String) {
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, failure, Toast.LENGTH_SHORT).show()
+        }
     }
 
     /** Opens the dialer (ACTION_DIAL needs no CALL_PHONE permission) and arms the post-call prompt. */
@@ -160,6 +233,12 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     companion object {
+        /** The calendar event title: the contact's name without tags, so it reveals nothing if synced. */
+        fun calendarTitle(contact: OutreachContact): String {
+            val name = TagMatcher.stripTags(contact.contact.displayName, contact.tags + TagRepository.DEFAULT_TAGS)
+            return if (name.isBlank()) "Call" else "Call $name"
+        }
+
         val Factory = viewModelFactory { initializer { MainViewModel(appContainer()) } }
 
         /** Switches the launcher entry between "StepTwelve" and the discreet "Circle Back". */

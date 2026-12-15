@@ -34,6 +34,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.steptwelve.ui.MainViewModel
 import app.steptwelve.ui.common.NoteEditorSheet
+import app.steptwelve.ui.common.ScheduleSheet
 import app.steptwelve.ui.contact.ContactDetailScreen
 import app.steptwelve.ui.hasPermission
 import app.steptwelve.ui.home.HomeScreen
@@ -52,12 +53,14 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) viewModel.requestOpenContact(intent.getStringExtra(EXTRA_OPEN_CONTACT))
         enableEdgeToEdge()
         setContent {
             StepTwelveTheme {
                 val settings by viewModel.settings.collectAsStateWithLifecycle()
                 val locked by viewModel.locked.collectAsStateWithLifecycle()
                 val noteTarget by viewModel.noteTarget.collectAsStateWithLifecycle()
+                val scheduleTarget by viewModel.scheduleTarget.collectAsStateWithLifecycle()
 
                 // FLAG_SECURE blocks screenshots and blanks the recent-apps preview.
                 val secure = settings?.screenPrivacy == true || settings?.appLock == true && locked
@@ -102,10 +105,25 @@ class MainActivity : FragmentActivity() {
                                 onDelete = viewModel::deleteNote,
                             )
                         }
+                        scheduleTarget?.let { target ->
+                            ScheduleSheet(
+                                target = target,
+                                calendarTitle = MainViewModel.calendarTitle(target.contact),
+                                onDismiss = viewModel::dismissSchedule,
+                                onSave = { call, addToCalendar -> viewModel.saveSchedule(this@MainActivity, call, addToCalendar) },
+                                onDelete = viewModel::deleteSchedule,
+                                onText = { at -> viewModel.textToSchedule(this@MainActivity, target.contact, at) },
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_OPEN_CONTACT)?.let(viewModel::requestOpenContact)
     }
 
     override fun onStart() {
@@ -124,6 +142,11 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         viewModel.onBackground(this)
     }
+
+    companion object {
+        /** Lookup key of a contact to open, set by reminder notifications. */
+        const val EXTRA_OPEN_CONTACT = "open_contact"
+    }
 }
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
@@ -138,6 +161,12 @@ private fun AppNavigation(viewModel: MainViewModel) {
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val showBar = Tab.entries.any { it.route == route }
+    val openContact by viewModel.openContact.collectAsStateWithLifecycle()
+    LaunchedEffect(openContact) {
+        val key = openContact ?: return@LaunchedEffect
+        navController.navigate("contact/${android.net.Uri.encode(key)}") { launchSingleTop = true }
+        viewModel.contactOpened()
+    }
 
     Scaffold(
         bottomBar = {

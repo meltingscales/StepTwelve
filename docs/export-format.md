@@ -12,6 +12,7 @@ The source of truth is `app/src/main/java/app/steptwelve/backup/ExportCodec.kt`,
 | `notes.json` | no | yes | Call notes and manual entries |
 | `tags.json` | no | yes | Tag list |
 | `settings.json` | no | yes | App settings |
+| `scheduled_calls.json` | no | yes | Scheduled calls (added in app 1.1.0; older exports don't have it) |
 | `notes.csv` | no | **no** | A spreadsheet-friendly copy of the notes, for people only |
 
 - All text is UTF-8. The JSON is pretty-printed, but readers must not depend on formatting.
@@ -144,6 +145,38 @@ On merge, tags are matched by normalized label: new labels are added, existing o
 | `sortOrder` | string | `NEGLECTED` | Contact list order: `NEGLECTED` (longest since contact first), `NAME` or `RECENT` |
 | `matchExtraFields` | bool | `false` | Also match tags in each contact's note, company and job title |
 | `onboardingDone` | bool | `false` | The first-run screens have been shown |
+
+## `scheduled_calls.json`
+
+An array of calls planned for a set time. There is no done flag: the app treats a scheduled call as kept when the user reached out to that contact (an outgoing call or a manual entry) between 2 hours before and 24 hours after `scheduledAt`.
+
+```json
+[
+  {
+    "id": 3,
+    "contactLookupKey": "3789r1-2B4D4F",
+    "contactName": "Sam AA",
+    "normalizedNumber": "+15551234567",
+    "scheduledAt": 1766113200000,
+    "note": "Step 4 check-in",
+    "createdAt": 1765800000000,
+    "updatedAt": 1765800000000
+  }
+]
+```
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `id` | int | `0` | Ignored on import |
+| `contactLookupKey` | string | required | Same as in `notes.json` |
+| `contactName` | string | required | The contact's display name when the call was scheduled |
+| `normalizedNumber` | string | required | Same as in `notes.json`. Can be empty. |
+| `scheduledAt` | int | required | Planned call time, in epoch milliseconds (UTC) |
+| `note` | string | `""` | What the call is about. May be empty. |
+| `createdAt` | int | `0` | When it was created, in epoch milliseconds |
+| `updatedAt` | int | `0` | When it was last edited, in epoch milliseconds |
+
+**Duplicates on merge.** A merge import skips a scheduled call when one with the same `contactLookupKey` and `scheduledAt` already exists. Replace swaps the whole list.
 
 ## `notes.csv`
 

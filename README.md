@@ -41,15 +41,17 @@ Optional extras in Settings: an **app lock** (fingerprint, face or screen lock),
 
 **Call or text from the app.** Tap a contact to see your history with them, then tap **Call** or **Text**. After a call you started from StepTwelve, it asks how the call went so you can add a note while it's fresh.
 
+**Schedule calls instead of cold calling.** Tap **Schedule** on a contact to plan a call for a set time. You can text them to check the time works, and optionally add it to your calendar app (it's titled just "Call Sam", with no tags, since calendars often sync to the cloud). You get a reminder just before, and Home shows what's coming up. A call counts as kept however you make it, and a missed one just offers to reschedule. After a call, StepTwelve can help you schedule the next one.
+
 **Log the calls the phone doesn't know about.** WhatsApp or Signal calls, texts, and chats after a meeting don't show up in your call log. Add them as a manual entry so they count.
 
 **Set a gentle daily goal.** The header shows something like `2 / 3 today` and a summary of your week. Every reach-out counts, whether or not anyone answers. There are no streaks to lose and no guilt messages.
 
 **Look back at your week.** The Timelog lists all your outreach by day, with filters for date range, outcome, tag and person. It's handy before a meeting or a check-in with your sponsor.
 
-**Reminders.** Optionally get a daily nudge at a time you choose, or ask to be reminded to call someone again in a few days.
+**Reminders.** Optionally get a daily nudge at a time you choose, or ask to be reminded to call someone again in a few days. Tapping a reminder opens that person.
 
-**Back up and move phones.** Settings > Export saves a ZIP of your notes, entries, tags and settings wherever you choose. Import it on your new phone. You can protect the ZIP with a password (AES-256); without one, anyone who gets the file can read it, so keep it somewhere safe. A forgotten password can't be recovered.
+**Back up and move phones.** Settings > Export saves a ZIP of your notes, entries, scheduled calls, tags and settings wherever you choose. Import it on your new phone. You can protect the ZIP with a password (AES-256); without one, anyone who gets the file can read it, so keep it somewhere safe. A forgotten password can't be recovered.
 
 ## Permissions
 

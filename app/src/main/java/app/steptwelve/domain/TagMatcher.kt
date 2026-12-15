@@ -27,6 +27,36 @@ object TagMatcher {
         return tags.filter { matches(tokens, normalizeTag(it)) }
     }
 
+    private val token = Regex("[\\p{L}\\p{N}]+")
+
+    /**
+     * [text] with every whole-token match of [tags] taken out, keeping the rest as written, so
+     * "Sam AA" becomes "Sam" and "Jo (12-step)" becomes "Jo". Used where a name leaves the app.
+     */
+    fun stripTags(text: String, tags: Collection<String>): String {
+        val normalized = tags.map(::normalizeTag).filter { it.isNotEmpty() }.toSet()
+        val ranges = token.findAll(text).map { it.range }.toList()
+        val removed = BooleanArray(ranges.size)
+        for (start in ranges.indices) {
+            val joined = StringBuilder()
+            for (end in start until ranges.size) {
+                joined.append(text.substring(ranges[end]).lowercase())
+                if (joined.toString() in normalized) (start..end).forEach { removed[it] = true }
+                if (normalized.none { it.startsWith(joined) }) break
+            }
+        }
+        val kept = StringBuilder(text)
+        ranges.indices.reversed().filter { removed[it] }.forEach { kept.delete(ranges[it].first, ranges[it].last + 1) }
+        // Drop brackets and separators left empty by the removal, then tidy spaces.
+        var result = kept.toString()
+        while (true) {
+            val next = result.replace(Regex("[(\\[{]\\W*[)\\]}]"), " ")
+            if (next == result) break
+            result = next
+        }
+        return result.replace(Regex("\\s+"), " ").trim { it.isWhitespace() || it in "-–—_/|,.;:·" }
+    }
+
     private fun matches(tokens: List<String>, normalizedTag: String): Boolean {
         if (normalizedTag.isEmpty()) return false
         for (start in tokens.indices) {

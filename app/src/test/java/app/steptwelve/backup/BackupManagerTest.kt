@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.steptwelve.StepTwelveApp
 import app.steptwelve.data.CallNote
 import app.steptwelve.data.EntryType
+import app.steptwelve.data.ScheduledCall
 import app.steptwelve.data.Settings
 import app.steptwelve.data.Tag
 import kotlinx.coroutines.test.runTest
@@ -57,5 +58,21 @@ class BackupManagerTest {
         assertEquals(listOf("only"), dao.getAll().map { it.note })
         assertEquals(listOf("aa"), container.tagRepository.getAll().map { it.label })
         assertEquals(7, container.settingsRepository.current().dailyGoal)
+    }
+
+    @Test fun `scheduled calls export, merge without duplicates, and replace`() = runTest {
+        val dao = container.database.scheduledCallDao()
+        fun scheduled(at: Long) = ScheduledCall(contactLookupKey = "k", contactName = "Ann AA", normalizedNumber = "+15550001", scheduledAt = at)
+        dao.insertAll(listOf(scheduled(1_000)))
+        val uri = Uri.fromFile(File(app.cacheDir, "scheduled.zip"))
+        container.backupManager.export(uri)
+        val bundle = container.backupManager.preview(uri)
+        assertEquals(listOf(1_000L), bundle.scheduledCalls.map { it.scheduledAt })
+
+        container.backupManager.import(bundle.copy(scheduledCalls = bundle.scheduledCalls + scheduled(2_000)), replace = false)
+        assertEquals(listOf(1_000L, 2_000L), dao.getAll().map { it.scheduledAt })
+
+        container.backupManager.import(bundle.copy(scheduledCalls = listOf(scheduled(3_000))), replace = true)
+        assertEquals(listOf(3_000L), dao.getAll().map { it.scheduledAt })
     }
 }

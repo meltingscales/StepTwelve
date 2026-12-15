@@ -125,6 +125,7 @@ fun TimelogScreen(viewModel: MainViewModel) {
                         event = item.event,
                         title = item.contact.contact.displayName,
                         showDay = false,
+                        planned = item.contact.isPlanned(item.event),
                         onClick = {
                             viewModel.openNote(
                                 when (val e = item.event) {

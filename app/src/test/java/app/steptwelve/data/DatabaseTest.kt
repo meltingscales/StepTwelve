@@ -33,18 +33,43 @@ class DatabaseTest {
         followUpAt = followUpAt, createdAt = 0, updatedAt = 0,
     )
 
-    @Test fun `migrating 1 to 3 keeps tags, adds new defaults and the notes table`() {
+    @Test fun `migrating 1 to 4 keeps tags, adds new defaults, the notes and scheduled call tables`() {
         // Schemas are packaged into debug assets only, so this runs in testDebugUnitTest.
         assumeTrue(context.assets.list("app.steptwelve.data.AppDatabase").orEmpty().isNotEmpty())
         helper.createDatabase("migration-test", 1).use { db ->
             db.execSQL("INSERT INTO Tag (label, enabled) VALUES ('aa', 1)")
             db.execSQL("INSERT INTO Tag (label, enabled) VALUES ('mytag', 0)")
         }
-        val db = helper.runMigrationsAndValidate("migration-test", 3, true, AppDatabase.MIGRATION_1_2)
+        val db = helper.runMigrationsAndValidate("migration-test", 4, true, AppDatabase.MIGRATION_1_2)
         val labels = mutableListOf<String>()
         db.query("SELECT label FROM Tag ORDER BY label").use { c -> while (c.moveToNext()) labels += c.getString(0) }
         assertEquals(listOf("aa", "mytag", "sponsee", "sponsor"), labels)
         db.query("SELECT COUNT(*) FROM CallNote").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        db.query("SELECT COUNT(*) FROM ScheduledCall").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        db.close()
+    }
+
+    @Test fun `saving scheduled calls schedules their reminder before the call and deleting cancels it`() = runTest {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        val repo = ScheduleRepository(db.scheduledCallDao(), ReminderScheduler(context))
+        val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
+        val at = System.currentTimeMillis() + 86_400_000
+        val call = ScheduledCall(contactLookupKey = "k", contactName = "Ann AA", normalizedNumber = "+15550001", scheduledAt = at)
+
+        val id = repo.save(call)
+        val alarm = alarms.scheduledAlarms.single()
+        assertTrue(alarm.triggerAtTime in (at - 10 * 60_000)..at)
+        val saved = db.scheduledCallDao().get(id)!!
+        assertTrue(saved.createdAt > 0)
+        assertEquals(listOf(id), db.scheduledCallDao().upcoming(System.currentTimeMillis()).map { it.id })
+
+        // Moving it into the past leaves no alarm; deleting removes it.
+        assertEquals(id, repo.save(saved.copy(scheduledAt = 1_000)))
+        assertEquals(0, alarms.scheduledAlarms.size)
+        repo.save(saved)
+        repo.delete(saved)
+        assertNull(db.scheduledCallDao().get(id))
+        assertEquals(0, alarms.scheduledAlarms.size)
         db.close()
     }
 

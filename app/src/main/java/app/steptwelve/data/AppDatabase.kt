@@ -9,14 +9,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Tag::class, CallNote::class],
-    version = 3,
+    entities = [Tag::class, CallNote::class, ScheduledCall::class],
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun tagDao(): TagDao
     abstract fun noteDao(): NoteDao
+    abstract fun scheduledCallDao(): ScheduledCallDao
 
     companion object {
         /**

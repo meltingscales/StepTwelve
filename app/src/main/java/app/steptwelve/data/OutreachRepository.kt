@@ -33,7 +33,7 @@ data class OutreachSnapshot(
 
 /**
  * The single live view of outreach shared by every screen: tagged contacts joined with
- * the call log and the app's notes. Providers are only queried once permission is granted.
+ * the call log and the app's notes and scheduled calls. Providers are only queried once permission is granted.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OutreachRepository(
@@ -42,6 +42,7 @@ class OutreachRepository(
     contactsRepository: ContactsRepository,
     callLogRepository: CallLogRepository,
     noteDao: NoteDao,
+    scheduledCallDao: ScheduledCallDao,
     settingsRepository: SettingsRepository,
 ) {
     private val permissions = MutableStateFlow(Permissions())
@@ -63,14 +64,14 @@ class OutreachRepository(
             combine(permissions, enabledTags, ::Pair),
             contacts,
             calls,
-            noteDao.observeAll(),
+            combine(noteDao.observeAll(), scheduledCallDao.observeAll(), ::Pair),
             settingsRepository.settings.map { it.matchExtraFields }.distinctUntilChanged(),
-        ) { (perms, tags), all, callList, notes, matchExtra ->
+        ) { (perms, tags), all, callList, (notes, scheduled), matchExtra ->
             OutreachSnapshot(
                 permissions = perms,
                 loading = all == null && perms.contacts != false,
                 enabledTags = tags,
-                contacts = if (all == null) emptyList() else Outreach.build(all, tags, callList, notes, matchExtra),
+                contacts = if (all == null) emptyList() else Outreach.build(all, tags, callList, notes, matchExtra, scheduled),
             )
         }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), OutreachSnapshot())
 }

@@ -61,4 +61,15 @@ class TagMatcherTest {
         assertEquals("12step", TagMatcher.normalizeTag(" 12-Step "))
         assertEquals("saa", TagMatcher.normalizeTag("SAA"))
     }
+
+    @Test fun `stripTags removes whole-token tags and leftover brackets, keeping the rest as written`() {
+        val tags = listOf("aa", "saa", "12step", "sponsor")
+        assertEquals("Sam", TagMatcher.stripTags("Sam AA", tags))
+        assertEquals("Jo", TagMatcher.stripTags("Jo (SAA)", tags))
+        assertEquals("Jo", TagMatcher.stripTags("Jo [12-step]", tags))
+        assertEquals("Chris Lee", TagMatcher.stripTags("Chris sponsor Lee", tags))
+        assertEquals("Bob", TagMatcher.stripTags("AA - Bob", tags))
+        assertEquals("Aaron (Smith)", TagMatcher.stripTags("Aaron (Smith) AA", tags))
+        assertEquals("", TagMatcher.stripTags("AA", tags))
+    }
 }

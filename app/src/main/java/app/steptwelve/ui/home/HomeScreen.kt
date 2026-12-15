@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -55,18 +56,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.steptwelve.data.OutreachSnapshot
+import app.steptwelve.data.ScheduledCall
 import app.steptwelve.data.Settings
 import app.steptwelve.data.SortOrder
+import app.steptwelve.domain.AgendaItem
 import app.steptwelve.domain.Goals
 import app.steptwelve.domain.Outreach
 import app.steptwelve.domain.OutreachContact
+import app.steptwelve.domain.Schedule
 import app.steptwelve.domain.SinceLabel
 import app.steptwelve.ui.MainViewModel
+import app.steptwelve.ui.common.AgendaRow
+import app.steptwelve.ui.common.Format
+import app.steptwelve.ui.common.ScheduleTarget
 import app.steptwelve.ui.common.icon
 import app.steptwelve.ui.common.iconDescription
 import app.steptwelve.ui.refreshPermissions
@@ -131,6 +139,9 @@ fun HomeScreen(
                     onOpenContact = onOpenContact,
                     onOpenTags = onOpenTags,
                     onAllowCallLog = { launcher.launch(Manifest.permission.READ_CALL_LOG) },
+                    onCall = { viewModel.dial(context, it) },
+                    onOpenSchedule = viewModel::openSchedule,
+                    onDismissSchedule = viewModel::deleteSchedule,
                 )
             }
         }
@@ -167,6 +178,9 @@ private fun ContactList(
     onOpenContact: (String) -> Unit,
     onOpenTags: () -> Unit,
     onAllowCallLog: () -> Unit,
+    onCall: (OutreachContact) -> Unit,
+    onOpenSchedule: (ScheduleTarget) -> Unit,
+    onDismissSchedule: (ScheduledCall) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -191,6 +205,18 @@ private fun ContactList(
         }
         if (!snapshot.permissions.callLog) {
             item { CallLogPrompt(onAllow = onAllowCallLog) }
+        }
+        val agenda = Schedule.agenda(snapshot.contacts, now)
+        if (agenda.isNotEmpty()) {
+            item {
+                UpcomingCard(
+                    agenda = agenda,
+                    onOpenContact = onOpenContact,
+                    onCall = onCall,
+                    onOpenSchedule = onOpenSchedule,
+                    onDismissSchedule = onDismissSchedule,
+                )
+            }
         }
         item {
             OutlinedTextField(
@@ -241,6 +267,7 @@ private fun ContactList(
                     contact = contact,
                     showCallStatus = snapshot.permissions.callLog,
                     reachedOutToday = contact.reachedOutOn(today, zone),
+                    nextScheduled = contact.nextUpcoming(now)?.scheduledAt,
                     now = now,
                     onClick = { onOpenContact(contact.contact.lookupKey) },
                 )
@@ -255,6 +282,7 @@ private fun ContactRow(
     contact: OutreachContact,
     showCallStatus: Boolean,
     reachedOutToday: Boolean,
+    nextScheduled: Long?,
     now: Long,
     onClick: () -> Unit,
 ) {
@@ -274,6 +302,14 @@ private fun ContactRow(
                     },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (nextScheduled != null) {
+                        Icon(
+                            Icons.Filled.Schedule,
+                            contentDescription = "Call scheduled ${Format.dateTime(nextScheduled)}",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                     if (reachedOutToday) {
                         Icon(
                             Icons.Filled.CheckCircle,
@@ -355,6 +391,35 @@ private fun WeekStrip(days: List<Pair<LocalDate, Int>>, goal: Int) {
                 }
                 Text(date.dayOfWeek.name.take(1), style = MaterialTheme.typography.labelSmall)
             }
+        }
+    }
+}
+
+/** Scheduled calls coming up, and recent ones that didn't happen, above the contact list. */
+@Composable
+private fun UpcomingCard(
+    agenda: List<AgendaItem>,
+    onOpenContact: (String) -> Unit,
+    onCall: (OutreachContact) -> Unit,
+    onOpenSchedule: (ScheduleTarget) -> Unit,
+    onDismissSchedule: (ScheduledCall) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(
+            "Scheduled calls",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp).semantics { heading() },
+        )
+        agenda.forEach { item ->
+            AgendaRow(
+                item = item,
+                showName = true,
+                transparent = true,
+                onClick = { onOpenContact(item.contact.contact.lookupKey) },
+                onCall = { onCall(item.contact) },
+                onReschedule = { onOpenSchedule(ScheduleTarget(item.contact, existing = item.call)) },
+                onDismiss = { onDismissSchedule(item.call) },
+            )
         }
     }
 }

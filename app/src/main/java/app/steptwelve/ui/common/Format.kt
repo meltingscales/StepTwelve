@@ -16,18 +16,32 @@ object Format {
     private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
     private val dayFormat = DateTimeFormatter.ofPattern("EEE, MMM d")
     private val dayYearFormat = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy")
+    private val weekdayFormat = DateTimeFormatter.ofPattern("EEEE")
 
     fun time(millis: Long): String = Instant.ofEpochMilli(millis).atZone(zone).format(timeFormat)
 
     fun day(date: LocalDate, today: LocalDate = LocalDate.now(zone)): String = when (date) {
         today -> "Today"
         today.minusDays(1) -> "Yesterday"
+        today.plusDays(1) -> "Tomorrow"
         else -> date.format(if (date.year == today.year) dayFormat else dayYearFormat)
     }
 
     fun dayOf(millis: Long): String = day(millis.toLocalDate(zone))
 
     fun dateTime(millis: Long): String = "${dayOf(millis)}, ${time(millis)}"
+
+    /** "today at 7:00 PM", "tomorrow at 7:00 PM", "on Thursday at 7:00 PM", "on Mon, Jan 5 at 7:00 PM". */
+    fun whenPhrase(millis: Long, today: LocalDate = LocalDate.now(zone)): String {
+        val date = millis.toLocalDate(zone)
+        val day = when {
+            date == today -> "today"
+            date == today.plusDays(1) -> "tomorrow"
+            date.isAfter(today) && date.isBefore(today.plusDays(7)) -> "on ${date.format(weekdayFormat)}"
+            else -> "on ${date.format(if (date.year == today.year) dayFormat else dayYearFormat)}"
+        }
+        return "$day at ${time(millis)}"
+    }
 
     fun duration(seconds: Long): String = when {
         seconds < 60 -> "${seconds}s"

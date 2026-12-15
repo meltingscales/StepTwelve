@@ -5,6 +5,7 @@ import app.steptwelve.data.CallRecord
 import app.steptwelve.data.CallType
 import app.steptwelve.data.DeviceContact
 import app.steptwelve.data.EntryType
+import app.steptwelve.data.ScheduledCall
 import app.steptwelve.data.SortOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -117,5 +118,47 @@ class OutreachTest {
         assertEquals(emptyList<OutreachContact>(), Outreach.build(listOf(dana), tags, emptyList(), emptyList()))
         val built = Outreach.build(listOf(dana), tags, emptyList(), emptyList(), matchExtraFields = true)
         assertEquals(listOf("aa"), built.single().tags)
+    }
+
+    private fun scheduled(contact: DeviceContact, time: Long) = ScheduledCall(
+        id = nextId++, contactLookupKey = contact.lookupKey, contactName = contact.displayName,
+        normalizedNumber = contact.numberKeys.first(), scheduledAt = time,
+    )
+
+    private val hour = 60 * 60_000L
+
+    @Test fun `scheduled call is kept by any reach-out near its time, else upcoming then missed`() {
+        val planned = scheduled(ann, at(1, hour = 19))
+        val early = call("+15550001", 1, CallType.OUTGOING, hour = 18)
+        val kept = Outreach.build(listOf(ann), tags, listOf(early), emptyList(), scheduled = listOf(planned)).single()
+        assertEquals(ScheduleStatus.KEPT, kept.statusOf(planned, at(0)))
+        assertTrue(kept.isPlanned(kept.events.single()))
+
+        // An incoming call, or a call long before, doesn't keep it.
+        val incoming = call("+15550001", 1, CallType.INCOMING, hour = 19)
+        val tooEarly = call("+15550001", 2, CallType.OUTGOING, hour = 12)
+        val notKept = Outreach.build(listOf(ann), tags, listOf(incoming, tooEarly), emptyList(), scheduled = listOf(planned)).single()
+        assertEquals(ScheduleStatus.UPCOMING, notKept.statusOf(planned, planned.scheduledAt - hour))
+        assertEquals(ScheduleStatus.UPCOMING, notKept.statusOf(planned, planned.scheduledAt + hour / 2))
+        assertEquals(ScheduleStatus.MISSED, notKept.statusOf(planned, planned.scheduledAt + 2 * hour))
+        assertFalse(notKept.events.any { notKept.isPlanned(it) })
+
+        // A manual entry the next morning keeps it too.
+        val manual = note(ann, at(0, hour = 9), EntryType.OTHER_APP_CALL)
+        val late = Outreach.build(listOf(ann), tags, emptyList(), listOf(manual), scheduled = listOf(planned)).single()
+        assertEquals(ScheduleStatus.KEPT, late.statusOf(planned, at(0)))
+    }
+
+    @Test fun `agenda lists upcoming and recently missed calls soonest first`() {
+        val now = at(0)
+        val soon = scheduled(bob, now + hour)
+        val later = scheduled(ann, now + 48 * hour)
+        val missed = scheduled(ann, now - 24 * hour)
+        val oldMiss = scheduled(bob, now - 8 * 24 * hour)
+        val contacts = Outreach.build(listOf(ann, bob), tags, emptyList(), emptyList(), scheduled = listOf(later, soon, missed, oldMiss))
+        val agenda = Schedule.agenda(contacts, now)
+        assertEquals(listOf(missed, soon, later), agenda.map { it.call })
+        assertEquals(ScheduleStatus.MISSED, agenda.first().status)
+        assertEquals(later, contacts.first { it.contact == ann }.nextUpcoming(now))
     }
 }
