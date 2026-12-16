@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -33,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.steptwelve.ui.MainViewModel
+import app.steptwelve.ui.cleantime.CleanTimeScreen
 import app.steptwelve.ui.common.NoteEditorSheet
 import app.steptwelve.ui.common.ScheduleSheet
 import app.steptwelve.ui.contact.ContactDetailScreen
@@ -152,6 +154,7 @@ class MainActivity : FragmentActivity() {
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Contacts", Icons.Filled.People),
     TIMELOG("timelog", "Timelog", Icons.AutoMirrored.Filled.List),
+    CLEAN_TIME("clean_time", "Clean time", Icons.Filled.SelfImprovement),
     SETTINGS("settings", "Settings", Icons.Filled.Settings),
 }
 
@@ -200,6 +203,7 @@ private fun AppNavigation(viewModel: MainViewModel) {
                     )
                 }
                 composable(Tab.TIMELOG.route) { TimelogScreen(viewModel) }
+                composable(Tab.CLEAN_TIME.route) { CleanTimeScreen(viewModel) }
                 composable(Tab.SETTINGS.route) {
                     SettingsScreen(viewModel, onOpenTags = { navController.navigate("tags") })
                 }

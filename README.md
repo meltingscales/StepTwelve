@@ -49,6 +49,8 @@ Optional extras in Settings: an **app lock** (fingerprint, face or screen lock),
 
 **Look back at your week.** The Timelog lists all your outreach by day, with filters for date range, outcome, tag and person. It's handy before a meeting or a check-in with your sponsor.
 
+**Count your clean time.** Set your sobriety date on the Clean time tab to see your days clean, the years, months and days, and your next milestone, with the Serenity Prayer underneath. The date stays on your phone and is included in your export.
+
 **Reminders.** Optionally get a daily nudge at a time you choose, or ask to be reminded to call someone again in a few days. Tapping a reminder opens that person.
 
 **Back up and move phones.** Settings > Export saves a ZIP of your notes, entries, scheduled calls, tags and settings wherever you choose. Import it on your new phone. You can protect the ZIP with a password (AES-256); without one, anyone who gets the file can read it, so keep it somewhere safe. A forgotten password can't be recovered.

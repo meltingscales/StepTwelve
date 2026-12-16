@@ -6,11 +6,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 enum class SortOrder { NEGLECTED, NAME, RECENT }
 
@@ -29,7 +32,14 @@ data class Settings(
     /** Also look for tags in each contact's note, company and job title. */
     val matchExtraFields: Boolean = false,
     val onboardingDone: Boolean = false,
-)
+    /** ISO-8601 date (yyyy-MM-dd), or null when not set. */
+    val sobrietyDate: String? = null,
+) {
+    val sobrietyLocalDate: LocalDate? get() = parseDate(sobrietyDate)
+}
+
+private fun parseDate(iso: String?): LocalDate? =
+    try { iso?.let(LocalDate::parse) } catch (_: DateTimeParseException) { null }
 
 // App-private internal storage; excluded from backups by the manifest rules.
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -49,6 +59,7 @@ class SettingsRepository(context: Context) {
         val sortOrder = intPreferencesKey("sort_order")
         val matchExtraFields = booleanPreferencesKey("match_extra_fields")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
+        val sobrietyDate = stringPreferencesKey("sobriety_date")
     }
 
     private fun Preferences.toSettings(): Settings {
@@ -65,6 +76,7 @@ class SettingsRepository(context: Context) {
             sortOrder = SortOrder.entries.getOrNull(this[Keys.sortOrder] ?: -1) ?: d.sortOrder,
             matchExtraFields = this[Keys.matchExtraFields] ?: d.matchExtraFields,
             onboardingDone = this[Keys.onboardingDone] ?: d.onboardingDone,
+            sobrietyDate = parseDate(this[Keys.sobrietyDate])?.toString(),
         )
     }
 
@@ -87,6 +99,9 @@ class SettingsRepository(context: Context) {
             p[Keys.sortOrder] = new.sortOrder.ordinal
             p[Keys.matchExtraFields] = new.matchExtraFields
             p[Keys.onboardingDone] = new.onboardingDone
+            // Imports can carry any string; keep only a real date.
+            val date = new.sobrietyLocalDate
+            if (date == null) p.remove(Keys.sobrietyDate) else p[Keys.sobrietyDate] = date.toString()
         }
     }
 }

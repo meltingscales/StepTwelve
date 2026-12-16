@@ -28,7 +28,7 @@ class ExportCodecTest {
         manifest = ExportManifest(appVersion = "1.0.0", schemaVersion = ExportCodec.SCHEMA_VERSION, exportedAt = 123),
         notes = notes,
         tags = listOf(Tag(1, "aa", true), Tag(2, "sponsor", false)),
-        settings = Settings(dailyGoal = 5, sortOrder = SortOrder.NAME, appLock = true),
+        settings = Settings(dailyGoal = 5, sortOrder = SortOrder.NAME, appLock = true, sobrietyDate = "2025-03-14"),
         scheduledCalls = listOf(ScheduledCall(3, "k1", "Ann, \"the\" AA", "+15550001", 1_700_200_000_000, "step 4", 5, 6)),
     )
 

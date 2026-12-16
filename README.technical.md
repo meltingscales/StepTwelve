@@ -180,7 +180,7 @@ The spec, architecture, build, release and testing details for StepTwelve. For w
     val updatedAt: Long = 0
 )
 ```
-Settings (daily goal, reminder time, post-call prompt, lock and lock delay, FLAG_SECURE, discreet icon, sort order) go in Preferences DataStore in app-private storage. Database migrations: v1 to v2 adds the `sponsee`/`sponsor` default tags; v2 to v3 (auto-migration) adds `CallNote`; v3 to v4 (auto-migration) adds `ScheduledCall`. Schemas are exported to `app/schemas/`.
+Settings (daily goal, reminder time, post-call prompt, lock and lock delay, FLAG_SECURE, discreet icon, sort order, sobriety date) go in Preferences DataStore in app-private storage. Database migrations: v1 to v2 adds the `sponsee`/`sponsor` default tags; v2 to v3 (auto-migration) adds `CallNote`; v3 to v4 (auto-migration) adds `ScheduledCall`. Schemas are exported to `app/schemas/`.
 
 ## Screens
 1. **Onboarding:** six steps on first launch: welcome, privacy promise, contacts permission, tag setup, call log permission (optional), done. Skipped for installs that already have contacts access.

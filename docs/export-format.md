@@ -128,7 +128,8 @@ On merge, tags are matched by normalized label: new labels are added, existing o
   "discreetIcon": false,
   "sortOrder": "NEGLECTED",
   "matchExtraFields": false,
-  "onboardingDone": false
+  "onboardingDone": false,
+  "sobrietyDate": "2025-03-14"
 }
 ```
 
@@ -145,6 +146,7 @@ On merge, tags are matched by normalized label: new labels are added, existing o
 | `sortOrder` | string | `NEGLECTED` | Contact list order: `NEGLECTED` (longest since contact first), `NAME` or `RECENT` |
 | `matchExtraFields` | bool | `false` | Also match tags in each contact's note, company and job title |
 | `onboardingDone` | bool | `false` | The first-run screens have been shown |
+| `sobrietyDate` | string or null | `null` | Sobriety date as `yyyy-MM-dd`, shown on the Clean time tab. An invalid date is dropped on import |
 
 ## `scheduled_calls.json`
 
