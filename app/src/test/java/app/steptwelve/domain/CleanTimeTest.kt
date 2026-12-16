@@ -16,16 +16,19 @@ class CleanTimeTest {
         val ct = of(today)
         assertEquals(0, ct.totalDays)
         assertEquals("Today", CleanTime.describe(ct.period))
-        assertEquals("24 hours", ct.nextMilestone.label)
-        assertEquals(1, ct.nextMilestone.daysAway)
+        assertEquals(emptyList<CleanTime.Milestone>(), ct.earned)
+        assertEquals("24 hours", ct.next.label)
+        assertEquals(1, ct.daysToNext)
     }
 
     @Test fun `total days and calendar breakdown`() {
         val ct = of(LocalDate.of(2025, 10, 12))
         assertEquals(429, ct.totalDays)
         assertEquals("1 year, 2 months, 3 days", CleanTime.describe(ct.period))
-        assertEquals("18 months", ct.nextMilestone.label)
-        assertEquals(LocalDate.of(2027, 4, 12), ct.nextMilestone.date)
+        assertEquals("18 months", ct.next.label)
+        assertEquals(LocalDate.of(2027, 4, 12), ct.next.date)
+        assertEquals(Chip.YEAR_1, ct.earned.last().chip)
+        assertEquals(10, ct.earned.size)
     }
 
     @Test fun `zero parts are left out and singulars read right`() {
@@ -34,9 +37,13 @@ class CleanTimeTest {
     }
 
     @Test fun `reaching a milestone today moves to the next one`() {
-        assertEquals("60 days", of(today.minusDays(30)).nextMilestone.label)
-        assertEquals("9 months", of(today.minusMonths(6)).nextMilestone.label)
-        assertEquals("2 years", of(today.minusMonths(18)).nextMilestone.label)
-        assertEquals("11 years", of(today.minusYears(10)).nextMilestone.label)
+        assertEquals("2 weeks", of(today.minusWeeks(1)).next.label)
+        assertEquals("2 months", of(today.minusMonths(1)).next.label)
+        assertEquals("9 months", of(today.minusMonths(6)).next.label)
+        assertEquals("2 years", of(today.minusMonths(18)).next.label)
+        val ten = of(today.minusYears(10))
+        assertEquals("11 years", ten.next.label)
+        assertEquals(10, ten.earned.last().years)
+        assertEquals(Chip.YEARS, ten.earned.last().chip)
     }
 }

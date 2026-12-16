@@ -49,7 +49,7 @@ Optional extras in Settings: an **app lock** (fingerprint, face or screen lock),
 
 **Look back at your week.** The Timelog lists all your outreach by day, with filters for date range, outcome, tag and person. It's handy before a meeting or a check-in with your sponsor.
 
-**Count your clean time.** Set your sobriety date on the Clean time tab to see your days clean, the years, months and days, and your next milestone, with the Serenity Prayer underneath. The date stays on your phone and is included in your export.
+**Count your clean time.** Set your sobriety date on the Clean time tab to see your days clean, the years, months and days, and your next milestone, with the Serenity Prayer underneath. Each milestone earns a little dragon chip: an egg at 24 hours, a hatchling at 2 weeks, claw marks at a month, a hoard at 6 months, wings at a year, and an anniversary medallion every year after. The date stays on your phone and is included in your export. With the discreet icon on, the tab shows no name.
 
 **Reminders.** Optionally get a daily nudge at a time you choose, or ask to be reminded to call someone again in a few days. Tapping a reminder opens that person.
 

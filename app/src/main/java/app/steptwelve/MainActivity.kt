@@ -98,7 +98,7 @@ class MainActivity : FragmentActivity() {
                         onUnlocked = viewModel::unlock,
                     )
                     else -> {
-                        AppNavigation(viewModel)
+                        AppNavigation(viewModel, discreet = settings!!.discreetIcon)
                         noteTarget?.let { target ->
                             NoteEditorSheet(
                                 target = target,
@@ -159,7 +159,7 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 }
 
 @androidx.compose.runtime.Composable
-private fun AppNavigation(viewModel: MainViewModel) {
+private fun AppNavigation(viewModel: MainViewModel, discreet: Boolean) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
@@ -176,6 +176,8 @@ private fun AppNavigation(viewModel: MainViewModel) {
             if (showBar) {
                 NavigationBar {
                     Tab.entries.forEach { tab ->
+                        // With the discreet icon on, the clean time tab shows no name.
+                        val hideLabel = discreet && tab == Tab.CLEAN_TIME
                         NavigationBarItem(
                             selected = route == tab.route,
                             onClick = {
@@ -185,8 +187,8 @@ private fun AppNavigation(viewModel: MainViewModel) {
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
+                            icon = { Icon(tab.icon, contentDescription = if (hideLabel) "Counter" else null) },
+                            label = if (hideLabel) null else ({ Text(tab.label) }),
                         )
                     }
                 }
