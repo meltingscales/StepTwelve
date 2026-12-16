@@ -73,7 +73,9 @@ fun CleanTimeScreen(viewModel: MainViewModel) {
     var showPicker by remember { mutableStateOf(false) }
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Clean time") }) }) { padding ->
+    // Matches the unlabeled tab when the discreet icon is on.
+    val title = if (settings?.discreetIcon == true) "Counter" else "Clean time"
+    Scaffold(topBar = { TopAppBar(title = { Text(title) }) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
