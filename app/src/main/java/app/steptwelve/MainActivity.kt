@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
@@ -40,6 +41,7 @@ import app.steptwelve.ui.common.ScheduleSheet
 import app.steptwelve.ui.contact.ContactDetailScreen
 import app.steptwelve.ui.hasPermission
 import app.steptwelve.ui.home.HomeScreen
+import app.steptwelve.ui.inventory.InventoryScreen
 import app.steptwelve.ui.onboarding.OnboardingScreen
 import app.steptwelve.ui.lock.LockScreen
 import app.steptwelve.ui.refreshPermissions
@@ -151,10 +153,12 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
+/** [discreetName] set: with the discreet icon on, the tab shows no label and screen readers hear this name. */
+private enum class Tab(val route: String, val label: String, val icon: ImageVector, val discreetName: String? = null) {
     HOME("home", "Contacts", Icons.Filled.People),
     TIMELOG("timelog", "Timelog", Icons.AutoMirrored.Filled.List),
-    CLEAN_TIME("clean_time", "Clean time", Icons.Filled.SelfImprovement),
+    CLEAN_TIME("clean_time", "Clean time", Icons.Filled.SelfImprovement, discreetName = "Counter"),
+    INVENTORY("inventory", "Inventory", Icons.Filled.NightsStay, discreetName = "Review"),
     SETTINGS("settings", "Settings", Icons.Filled.Settings),
 }
 
@@ -176,8 +180,7 @@ private fun AppNavigation(viewModel: MainViewModel, discreet: Boolean) {
             if (showBar) {
                 NavigationBar {
                     Tab.entries.forEach { tab ->
-                        // With the discreet icon on, the clean time tab shows no name.
-                        val hideLabel = discreet && tab == Tab.CLEAN_TIME
+                        val hideLabel = discreet && tab.discreetName != null
                         NavigationBarItem(
                             selected = route == tab.route,
                             onClick = {
@@ -187,7 +190,7 @@ private fun AppNavigation(viewModel: MainViewModel, discreet: Boolean) {
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = if (hideLabel) "Counter" else null) },
+                            icon = { Icon(tab.icon, contentDescription = if (hideLabel) tab.discreetName else null) },
                             label = if (hideLabel) null else ({ Text(tab.label) }),
                         )
                     }
@@ -206,6 +209,7 @@ private fun AppNavigation(viewModel: MainViewModel, discreet: Boolean) {
                 }
                 composable(Tab.TIMELOG.route) { TimelogScreen(viewModel) }
                 composable(Tab.CLEAN_TIME.route) { CleanTimeScreen(viewModel) }
+                composable(Tab.INVENTORY.route) { InventoryScreen(viewModel) }
                 composable(Tab.SETTINGS.route) {
                     SettingsScreen(viewModel, onOpenTags = { navController.navigate("tags") })
                 }

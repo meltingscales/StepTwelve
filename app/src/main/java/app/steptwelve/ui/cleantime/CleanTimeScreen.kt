@@ -53,14 +53,12 @@ import app.steptwelve.R
 import app.steptwelve.domain.Chip
 import app.steptwelve.domain.CleanTime
 import app.steptwelve.ui.MainViewModel
+import app.steptwelve.ui.common.SERENITY_PRAYER
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-
-private const val SERENITY_PRAYER =
-    "God, grant me the serenity\nto accept the things I cannot change,\ncourage to change the things I can,\nand wisdom to know the difference."
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
